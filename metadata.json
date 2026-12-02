@@ -1,0 +1,6 @@
+{
+  "name": "Sidj.org · MedTech Reviewer",
+  "description": "Philippine Medical Technology PRC board exam reviewer with adaptive practice quizzes, mock exams, flashcards, mistake bank, lab reference tables, and AI-generated board questions.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
