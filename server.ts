@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import express from 'express';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GoogleGenAI, Type } from '@google/genai';
@@ -20,6 +21,26 @@ const SUBJECT_NAMES: Record<string, string> = {
 
 const app = express();
 app.use(express.json({ limit: '64kb' }));
+
+app.get('/api/offline-html', (_req, res) => {
+  const candidates = [
+    path.resolve(__dirname, 'Sidj-MedTech-Reviewer.html'),
+    path.resolve(__dirname, 'public', 'Sidj-MedTech-Reviewer.html'),
+    path.resolve(__dirname, 'dist', 'Sidj-MedTech-Reviewer.html'),
+  ];
+  const filePath = candidates.find((p) => fs.existsSync(p));
+  if (!filePath) {
+    res.status(404).json({ error: 'Offline HTML bundle not found on server.' });
+    return;
+  }
+  try {
+    const html = fs.readFileSync(filePath, 'utf8');
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ html });
+  } catch {
+    res.status(500).json({ error: 'Failed to read offline HTML bundle.' });
+  }
+});
 
 app.post('/api/generate-questions', async (req, res) => {
   const apiKey = process.env.GEMINI_API_KEY?.trim();

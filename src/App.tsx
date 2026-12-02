@@ -93,6 +93,7 @@ export default function App() {
   const [theme, setTheme] = useState<'light' | 'dark'>(loadInitialTheme);
   const [activeTab, setActiveTab] = useState<AppTab>('dashboard');
   const [importNotice, setImportNotice] = useState<string | null>(null);
+  const [isDownloadingHtml, setIsDownloadingHtml] = useState(false);
 
   // Setup modal state
   const [setupState, setSetupState] = useState<{
@@ -357,6 +358,44 @@ export default function App() {
     setProgress((prev) => toggleBookmarkInProgress(prev, question));
   };
 
+  const handleDownloadOfflineHtml = async () => {
+    setIsDownloadingHtml(true);
+    try {
+      const res = await fetch('/api/offline-html', { credentials: 'same-origin' });
+      const contentType = res.headers.get('content-type') || '';
+      if (!res.ok || !contentType.includes('application/json')) {
+        throw new Error('Could not fetch the offline HTML bundle from the server.');
+      }
+      const data = (await res.json()) as { html?: string; error?: string };
+      if (
+        typeof data.html !== 'string' ||
+        !data.html.includes('Sidj.org') ||
+        !data.html.includes('<div id="root"></div>')
+      ) {
+        throw new Error(data.error || 'Received an invalid offline HTML bundle.');
+      }
+
+      const blob = new Blob([data.html], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'Sidj-MedTech-Reviewer.html';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      setImportNotice('Downloaded Sidj-MedTech-Reviewer.html — open it directly in any browser.');
+    } catch (err) {
+      setImportNotice(
+        err instanceof Error
+          ? err.message
+          : 'Failed to download offline HTML. Please try again.',
+      );
+    } finally {
+      setIsDownloadingHtml(false);
+    }
+  };
+
   const handleExportProgress = () => {
     const blob = new Blob([JSON.stringify(progress, null, 2)], {
       type: 'application/json',
@@ -455,6 +494,7 @@ export default function App() {
                 progress={progress}
                 theme={theme}
                 importNotice={importNotice}
+                isDownloadingHtml={isDownloadingHtml}
                 onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
                 onOpenSubjectSetup={(subject) =>
                   setSetupState({ open: true, mode: 'subject', subject })
@@ -483,6 +523,7 @@ export default function App() {
                     difficulty: 'standard',
                   })
                 }
+                onDownloadOfflineHtml={handleDownloadOfflineHtml}
                 onExportProgress={handleExportProgress}
                 onImportProgress={handleImportProgress}
                 onRequestReset={handleRequestReset}

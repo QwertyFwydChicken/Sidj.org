@@ -17,12 +17,14 @@ interface DashboardProps {
   progress: ProgressState;
   theme: 'light' | 'dark';
   importNotice: string | null;
+  isDownloadingHtml?: boolean;
   onToggleTheme: () => void;
   onOpenSubjectSetup: (subject: SubjectInfo) => void;
   onOpenMockSetup: () => void;
   onStartFlashcards: (subjectId: SubjectId) => void;
   onStartMistakeDrill: () => void;
   onStartBookmarkDrill: () => void;
+  onDownloadOfflineHtml?: () => void;
   onExportProgress: () => void;
   onImportProgress: (file: File) => void;
   onRequestReset: () => void;
@@ -32,12 +34,14 @@ export function Dashboard({
   progress,
   theme,
   importNotice,
+  isDownloadingHtml = false,
   onToggleTheme,
   onOpenSubjectSetup,
   onOpenMockSetup,
   onStartFlashcards,
   onStartMistakeDrill,
   onStartBookmarkDrill,
+  onDownloadOfflineHtml,
   onExportProgress,
   onImportProgress,
   onRequestReset,
@@ -271,6 +275,20 @@ export function Dashboard({
           Progress, bookmarks, and mistake bank are saved locally on this device.
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {typeof window !== 'undefined' &&
+            window.location.protocol !== 'file:' &&
+            onDownloadOfflineHtml && (
+              <button
+                type="button"
+                disabled={isDownloadingHtml}
+                onClick={onDownloadOfflineHtml}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50 whitespace-nowrap shrink-0 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>{isDownloadingHtml ? 'Preparing HTML…' : 'Download Offline HTML'}</span>
+              </button>
+            )}
+
           <button
             type="button"
             onClick={onExportProgress}
